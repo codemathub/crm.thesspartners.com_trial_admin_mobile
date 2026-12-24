@@ -21,7 +21,7 @@ import { ToastHost } from '../components/ToastHost';
 import { showToast } from '../utils/toast';
 
 const STATUSBAR_HEIGHT = SAFE_TOP_PADDING;
-import { mobileApi, MobileCustomer, MobileEnquiry, MobileSociety } from '../services/api';
+import { mobileApi, MobileCustomer, MobileEnquiry, MobileSociety, onDataMutated } from '../services/api';
 import { AutocompleteIdInput } from '../components/AutocompleteIdInput';
 import { InventoryScreen } from './InventoryScreen';
 import { DateTimePickerField } from '../components/DateTimePickerModal';
@@ -454,6 +454,9 @@ export const CustomerDetailScreen: React.FC<CustomerDetailScreenProps> = ({
 
   useEffect(() => {
     fetchDossier(activeTargetId);
+    const unsubMutation = onDataMutated(() => {
+      fetchDossier(activeTargetId);
+    });
     // Pre-load societies for society selector
     mobileApi.getSocieties().then((res) => {
       setSocietiesList(Array.isArray(res) ? res : ((res as any).items || []));
@@ -477,6 +480,7 @@ export const CustomerDetailScreen: React.FC<CustomerDetailScreenProps> = ({
         )
       );
     }).catch(() => {});
+    return () => unsubMutation();
   }, [activeTargetId]);
 
   const handleCall = () => {
@@ -3683,6 +3687,13 @@ export const CustomerDetailScreen: React.FC<CustomerDetailScreenProps> = ({
                           setSelectedEnquiry(targetEnq);
                           setAbortReason('');
                           setAbortVisible(true);
+                          return;
+                        }
+                        if (s.id === 'follow_up') {
+                          setStatusModalEnquiry(null);
+                          setActiveTargetId(targetEnq.enquiry_id);
+                          setActiveTab('notes');
+                          showToast('Add Follow-up', 'Please add a follow-up note below to move this enquiry to Follow-up.', 'info');
                           return;
                         }
                         setUpdatingEnqStatus(true);

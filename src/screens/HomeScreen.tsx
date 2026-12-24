@@ -113,17 +113,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       setSoldProps(soldCount);
       setTotalProps(availCount + rentCount + soldCount);
 
+      const enqItems = enqRes.items || [];
+      const restoredAtByEnq: Record<string, number> = {};
+      enqItems.forEach((e: any) => {
+        const eid = String(e.enquiry_id || '').trim();
+        if (eid && e.restored_at) {
+          const ts = new Date(e.restored_at).getTime();
+          if (!isNaN(ts)) restoredAtByEnq[eid] = ts;
+        }
+      });
+      const isAfterRestore = (eid: string, item: any) => {
+        const rTs = restoredAtByEnq[eid];
+        if (!rTs) return true;
+        const itemTs = new Date(item?.created_at || item?.scheduled_at || 0).getTime();
+        return !isNaN(itemTs) && itemTs >= rTs;
+      };
       const enqWithVisits = new Set(
         (allVisitsRes.items || [])
-          .filter((v: any) => String(v.status || '').toLowerCase() !== 'cancelled' && v.enquiry_id)
+          .filter((v: any) => String(v.status || '').toLowerCase() !== 'cancelled' && v.enquiry_id && isAfterRestore(String(v.enquiry_id).trim(), v))
           .map((v: any) => String(v.enquiry_id).trim())
       );
       const enqWithFollowups = new Set(
         ((followupsRes as any)?.items || [])
+          .filter((f: any) => {
+            const eid = String(f.enquiry_id || f.entity_id || '').trim();
+            return eid && isAfterRestore(eid, f);
+          })
           .map((f: any) => String(f.enquiry_id || f.entity_id || '').trim())
-          .filter(Boolean)
       );
-      const enqItems = enqRes.items || [];
       const closedStatuses = new Set(['deal_closed', 'fulfilled', 'aborted', 'not_interested', 'cancelled']);
       const isNewUntouched = (e: any) => {
         const st = String(e.status || 'new').toLowerCase();
