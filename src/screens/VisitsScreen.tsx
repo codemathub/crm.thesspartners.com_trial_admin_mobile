@@ -556,23 +556,28 @@ export const VisitsScreen: React.FC<VisitsScreenProps> = ({
   };
 
   const handleScheduleVisit = async () => {
-    const targetPropId = propertyId.trim().toUpperCase();
-    if (!enquiryId.trim() || !targetPropId) {
-      Alert.alert('Validation Error', isOtherProperty ? 'Please search and select an External Property or tap Other to add one.' : 'Enquiry ID and Property are required.');
+    const targetPropId = isOtherProperty ? 'OTHER' : propertyId.trim().toUpperCase();
+    if (!enquiryId.trim() || (!isOtherProperty && !targetPropId)) {
+      Alert.alert('Validation Error', 'Enquiry ID and Internal Property are required.');
+      return;
+    }
+    if (isOtherProperty && !externalPropDetails.trim() && !externalPropSource.trim()) {
+      Alert.alert('Validation Error', 'Please enter External Property details (society / location).');
       return;
     }
     setSavingVisit(true);
     try {
       const visitDate = scheduledDate.trim() || new Date(Date.now() + 7200000).toISOString();
+      const extLabel = (externalPropDetails.trim() || externalPropSource.trim() || 'External Property').trim();
       const created = await mobileApi.createVisit({
         enquiry_id: enquiryId.trim(),
         property_id: targetPropId,
         scheduled_at: visitDate,
         visit_mode: 'self',
-        external_property_label: isOtherProperty ? `${externalPropSource.trim()} ${externalPropId.trim()}`.trim() : undefined,
-        external_property_source: isOtherProperty ? externalPropSource.trim() : undefined,
+        external_property_label: isOtherProperty ? extLabel : undefined,
+        external_property_source: isOtherProperty ? (externalPropSource.trim() || 'External') : undefined,
         external_property_id: isOtherProperty ? externalPropId.trim() || undefined : undefined,
-        external_property_details: isOtherProperty ? externalPropDetails.trim() : undefined,
+        external_property_details: isOtherProperty ? (externalPropDetails.trim() || extLabel) : undefined,
         external_owner_name: isOtherProperty ? externalOwnerName.trim() || undefined : undefined,
         external_owner_phone: isOtherProperty ? externalOwnerPhone.trim() || undefined : undefined,
         external_furnishing: isOtherProperty ? externalFurnishing : undefined,
@@ -1340,35 +1345,117 @@ export const VisitsScreen: React.FC<VisitsScreenProps> = ({
                 </View>
               )}
 
-              {/* Trial App: Internal Property Visits Only (no External toggle) */}
-              <>
-                <AutocompleteIdInput
-                  label="Property ID"
-                  placeholder="Search inventory by society, unit, or ID..."
-                  value={propertyId}
-                  onChangeId={setPropertyId}
-                  entityType="property"
-                  externalOnly={false}
-                  required
-                  helperText="Type 2-3 characters (e.g. AE, 203, ACE) to select property unit"
-                />
-                {selectedPropertyContext && (
-                  <View style={{ padding: 10, backgroundColor: '#F0FDF4', borderRadius: 8, borderWidth: 1, borderColor: '#BBF7D0', marginBottom: 10, gap: 2 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#166534' }}>INTERNAL PROPERTY & CONTACT INFO</Text>
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
-                      {selectedPropertyContext.society_name || selectedPropertyContext.location} • {selectedPropertyContext.unit_no || selectedPropertyContext.property_id}
-                    </Text>
-                    <Text style={{ fontSize: 11, color: '#334155' }}>
-                      Owner: {selectedPropertyContext.owner_name || '—'} ({selectedPropertyContext.owner_phone || (userRole === 'field_executive' ? 'Hidden by Admin' : '—')})
-                    </Text>
-                    {selectedPropertyContext.created_by_name ? (
-                      <Text style={{ fontSize: 11, color: '#334155' }}>
-                        Listed / Handled By: {selectedPropertyContext.created_by_name}
+              {/* Property Source Toggle: Internal Property vs External Property */}
+              <Text style={styles.formLabel}>Property Type *</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    setIsOtherProperty(false);
+                    if (propertyId === 'OTHER') setPropertyId('');
+                  }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 10,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    alignItems: 'center',
+                    borderColor: !isOtherProperty ? '#1D4ED8' : '#CBD5E1',
+                    backgroundColor: !isOtherProperty ? '#EFF6FF' : '#FFFFFF',
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: !isOtherProperty ? '#1D4ED8' : '#475569' }}>
+                    Internal Property
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    setIsOtherProperty(true);
+                    setPropertyId('OTHER');
+                    setSelectedPropertyContext(null);
+                  }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 10,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    alignItems: 'center',
+                    borderColor: isOtherProperty ? '#D97706' : '#CBD5E1',
+                    backgroundColor: isOtherProperty ? '#FFFBEB' : '#FFFFFF',
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: isOtherProperty ? '#B45309' : '#475569' }}>
+                    External Property
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {!isOtherProperty ? (
+                <>
+                  <AutocompleteIdInput
+                    label="Property ID"
+                    placeholder="Search inventory by society, unit, or ID..."
+                    value={propertyId}
+                    onChangeId={setPropertyId}
+                    entityType="property"
+                    externalOnly={false}
+                    required
+                    helperText="Type 2-3 characters (e.g. AE, 203, ACE) to select property unit"
+                  />
+                  {selectedPropertyContext && (
+                    <View style={{ padding: 10, backgroundColor: '#F0FDF4', borderRadius: 8, borderWidth: 1, borderColor: '#BBF7D0', marginBottom: 10, gap: 2 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#166534' }}>INTERNAL PROPERTY & CONTACT INFO</Text>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+                        {selectedPropertyContext.society_name || selectedPropertyContext.location} • {selectedPropertyContext.unit_no || selectedPropertyContext.property_id}
                       </Text>
-                    ) : null}
+                      <Text style={{ fontSize: 11, color: '#334155' }}>
+                        Owner: {selectedPropertyContext.owner_name || '—'} ({selectedPropertyContext.owner_phone || (userRole === 'field_executive' ? 'Hidden by Admin' : '—')})
+                      </Text>
+                      {selectedPropertyContext.created_by_name ? (
+                        <Text style={{ fontSize: 11, color: '#334155' }}>
+                          Listed / Handled By: {selectedPropertyContext.created_by_name}
+                        </Text>
+                      ) : null}
+                    </View>
+                  )}
+                </>
+              ) : (
+                <View style={{ backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', borderRadius: 12, padding: 12, marginBottom: 12, gap: 8 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#B45309' }}>
+                    EXTERNAL PROPERTY DETAILS (INTERNAL SELECTION DISABLED)
+                  </Text>
+                  <TextInput
+                    style={[styles.formInput, { backgroundColor: '#FFFFFF', marginBottom: 0 }]}
+                    placeholder="Property / Society & Location * (e.g. 2 BHK Mahagun Moderne)"
+                    value={externalPropDetails}
+                    onChangeText={setExternalPropDetails}
+                    placeholderTextColor="#94A3B8"
+                  />
+                  <TextInput
+                    style={[styles.formInput, { backgroundColor: '#FFFFFF', marginBottom: 0 }]}
+                    placeholder="Source / Broker Name (Optional)"
+                    value={externalPropSource}
+                    onChangeText={setExternalPropSource}
+                    placeholderTextColor="#94A3B8"
+                  />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TextInput
+                      style={[styles.formInput, { flex: 1, backgroundColor: '#FFFFFF', marginBottom: 0 }]}
+                      placeholder="Owner / Contact Name"
+                      value={externalOwnerName}
+                      onChangeText={setExternalOwnerName}
+                      placeholderTextColor="#94A3B8"
+                    />
+                    <TextInput
+                      style={[styles.formInput, { flex: 1, backgroundColor: '#FFFFFF', marginBottom: 0 }]}
+                      placeholder="Phone (Optional)"
+                      keyboardType="phone-pad"
+                      value={externalOwnerPhone}
+                      onChangeText={setExternalOwnerPhone}
+                      placeholderTextColor="#94A3B8"
+                    />
                   </View>
-                )}
-              </>
+                </View>
+              )}
 
               <DateTimePickerField
                 label="Scheduled Date & Showing Time"
