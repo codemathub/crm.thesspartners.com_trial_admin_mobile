@@ -949,6 +949,38 @@ export const CustomerDetailScreen: React.FC<CustomerDetailScreenProps> = ({
             <Ionicons name="create-outline" size={20} color={themeTokens.colors.primaryDark} />
           </TouchableOpacity>
         )}
+
+        {(userRole === 'super_admin' || userRole === 'admin') && enquiries.length > 0 && (
+          <TouchableOpacity
+            onPress={() => {
+              const targetEnq = enquiries.find((e) => e.enquiry_id === activeTargetId) || enquiries[0];
+              if (!targetEnq) return;
+              Alert.alert(
+                'Delete Enquiry',
+                `Permanently delete Enquiry #${targetEnq.enquiry_id} and its linked visits & follow-ups? This cannot be undone.`,
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
+                      try {
+                        await mobileApi.deleteEnquiry(targetEnq.enquiry_id);
+                        showToast('Deleted', `Enquiry #${targetEnq.enquiry_id} deleted.`, 'success');
+                        onClose();
+                      } catch (err: any) {
+                        showToast('Delete Failed', err?.message || 'Could not delete enquiry.', 'error');
+                      }
+                    },
+                  },
+                ]
+              );
+            }}
+            style={[styles.editBtn, { marginLeft: 4, backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}
+          >
+            <Ionicons name="trash-outline" size={18} color="#DC2626" />
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Action Bar (Call, WhatsApp, Schedule Visit / Add Requirement) */}
