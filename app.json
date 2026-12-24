@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "G² Brothers Admin CRM",
-    "slug": "g2-brothers-admin-crm",
+    "name": "G² Brothers Trial CRM",
+    "slug": "g2-brothers-trial-crm",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -23,13 +23,13 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.g2brothers.crm.admin",
+      "bundleIdentifier": "com.g2brothers.crm.trial",
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Allow G² Brothers Admin CRM to securely authenticate using biometrics"
+        "NSFaceIDUsageDescription": "Allow G² Brothers Trial CRM to securely authenticate using biometrics"
       }
     },
     "android": {
-      "package": "com.g2brothers.crm.admin",
+      "package": "com.g2brothers.crm.trial",
       "versionCode": 1,
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
@@ -77,8 +77,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "981d82a0-0a25-4082-bf5f-a1c77d0bb5fe"
+        "projectId": "c2ea826f-81a3-473e-b878-4d834ebe03ab"
       }
-    }
+    },
+    "owner": "codemathub"
   }
 }
