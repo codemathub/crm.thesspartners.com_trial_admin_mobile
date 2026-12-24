@@ -17,6 +17,8 @@ web-build/
 .env
 .env.local
 .env.*.local
+.env.production
+.env.example
 
 # Logs
 npm-debug.log*
